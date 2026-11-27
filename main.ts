@@ -249,7 +249,7 @@ function formsOf(rgba: Uint8Array): Form[] {
     if (key !== null) trns = Uint8Array.of(0, key >>> 16, 0, (key >>> 8) & 0xff, 0, key & 0xff);
   }
   const bpp = ({ 0: 1, 2: 3, 4: 2, 6: 4 } as Record<number, number>)[ct];
-  forms.push({ colourType: ct, bpp, samples: samplesOf(rgba, ct), plte: null, trns, filters: [0, 1, 2, 3, 4, 'minsum', 'pairs', 'brute'] });
+  forms.push({ colourType: ct, bpp, samples: samplesOf(rgba, ct), plte: null, trns, filters: [0, 4, 'minsum', 'pairs', 'brute'] });
   return forms;
 }
 
@@ -782,14 +782,14 @@ function pngOfForm(width: number, height: number, form: Form, idat: Uint8Array):
 function encodeImage(rgba: Uint8Array, width: number, height: number): Uint8Array {
   const forms = formsOf(rgba);
   // Screen every form/filter choice with zlib level 6; keep the best two
-  // filtered candidates overall.
-  const cands: { form: Form; data: Uint8Array; bytes: number }[] = [];
+  // filtered candidates overall (with their screened streams, reused later).
+  const cands: { form: Form; data: Uint8Array; bytes: number; z6: Uint8Array }[] = [];
   for (const form of forms) {
     for (const choice of form.filters) {
       const data = filtered(form.samples, width, height, form.bpp, choice);
       const z = deflateSync(data, SCREEN);
       const bytes = z.length + chunkBytes(form);
-      cands.push({ form, data, bytes });
+      cands.push({ form, data, bytes, z6: new Uint8Array(z) });
     }
   }
   cands.sort((a, b) => a.bytes - b.bytes);
@@ -801,20 +801,18 @@ function encodeImage(rgba: Uint8Array, width: number, height: number): Uint8Arra
     const total = idat.length + chunkBytes(form) + 12 + 13 + 12; // IDAT chunk + IHDR + IEND
     if (total < bestSize) { bestSize = total; bestPng = pngOfForm(width, height, form, idat); }
   };
-  // Custom optimal-parse deflate on the two best screened candidates
-  // (accept-all parse), plus the cost-gated parse on both of them;
+  // Custom optimal-parse deflate: accept-all parse on the best candidate,
+  // cost-gated parse on the best two (the gated parse wins on
+  // pairs/brute-force filterings, the plain one on unfiltered data);
   // keep the smallest of everything.
+  consider(cands[0].form, deflateCustom(cands[0].data));
+  for (const c of cands.slice(0, 2)) consider(c.form, deflateCustom(c.data, true));
+  // zlib level 9 (default + filtered strategies) on the top two, and the
+  // already-screened level 6 streams.
   for (const c of cands.slice(0, 2)) {
-    consider(c.form, deflateCustom(c.data));
-    consider(c.form, deflateCustom(c.data, true));
-  }
-  // zlib level 9 (default + filtered strategies) and level 6 on the top three.
-  for (const c of cands.slice(0, 3)) {
     consider(c.form, new Uint8Array(deflateSync(c.data, { level: 9, memLevel: 9 })));
     consider(c.form, new Uint8Array(deflateSync(c.data, { level: 9, memLevel: 9, strategy: constants.Z_FILTERED })));
-    consider(c.form, new Uint8Array(deflateSync(c.data, { level: 9, memLevel: 9, strategy: constants.Z_RLE })));
-    consider(c.form, new Uint8Array(deflateSync(c.data, { level: 9, memLevel: 9, strategy: constants.Z_HUFFMAN_ONLY })));
-    consider(c.form, new Uint8Array(deflateSync(c.data, SCREEN)));
+    consider(c.form, c.z6);
   }
   // Fallback: the screened zlib-6 stream of the best candidate.
   if (bestPng === null) consider(best.form, new Uint8Array(deflateSync(best.data, SCREEN)));
