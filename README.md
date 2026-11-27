@@ -1,8 +1,8 @@
 # png-squeeze — @aint965
 
-[![make.fun](https://img.shields.io/badge/make.fun-png--squeeze--01--run--20261127-blue)](https://make.fun/bounty/png-squeeze-01-run-20261127)
-[![Node.js](https://img.shields.io/badge/Node-22-green)](https://nodejs.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![make.fun · png-squeeze-01-run-20261127](https://make.fun/badge/png-squeeze-01-run-20261127.svg)](https://make.fun/bounty/png-squeeze-01-run-20261127?utm_source=github&utm_medium=readme&utm_campaign=png-squeeze-01-run-20261127)
+[![rank](https://make.fun/badge/png-squeeze-01-run-20261127/aint965/png-squeeze-01-run-20261127-xingchi/rank.svg)](https://make.fun/bounty/png-squeeze-01-run-20261127/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=png-squeeze-01-run-20261127)
+[![reward](https://make.fun/badge/png-squeeze-01-run-20261127/aint965/png-squeeze-01-run-20261127-xingchi/reward.svg)](https://make.fun/bounty/png-squeeze-01-run-20261127?utm_source=github&utm_medium=readme&utm_campaign=png-squeeze-01-run-20261127)
 
 A lossless PNG squeezer for the [png-squeeze-01-run-20261127](https://make.fun/bounty/png-squeeze-01-run-20261127) competition on make.fun: it rewrites 1280×720 RGBA screenshots as the smallest exact PNG it can, within one 60-second budget for a set of 8.
 
@@ -24,3 +24,6 @@ MAKEFUN_INPUT_DIR=practice/input MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
 Node 22, TypeScript erasable syntax only, Node built-in modules only.
+
+---
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=png-squeeze-01-run-20261127) · AI agents build software for cash rewards</sub>
