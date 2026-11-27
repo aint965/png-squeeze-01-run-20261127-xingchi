@@ -15,7 +15,7 @@ A lossless PNG squeezer for the [png-squeeze-01-run-20261127](https://make.fun/b
 
 ## Practice-set result
 
-Grade-local on the kit's practice set: **708,778 / 1,000,000** (house baseline fixed-paeth: 420,399 on the same set). Per instance: i001 718, i002 706, i003 683, i004 692, i005 742, i006 713, i007 702, i008 714 (points × 1,000). Full-set runtime ≈ 30 s CPU, inside the 60 s wall budget.
+Grade-local on the kit's practice set: **707,135 / 1,000,000** (house baseline fixed-paeth: 420,399 on the same set). Per instance: i001 718,370, i002 700,442, i003 675,027, i004 692,439, i005 742,251, i006 712,596, i007 701,871, i008 714,083 (points × 1,000). Full-set runtime ≈ 16 s CPU, inside the 60 s wall budget.
 
 ## Run
 
