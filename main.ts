@@ -233,7 +233,7 @@ function formsOf(rgba: Uint8Array): Form[] {
   const { opaque, grey, colours } = analyse(rgba);
   const forms: Form[] = [];
   if (colours !== null) {
-    for (const [order, filters] of [['count', [0, 'minsum']], ['luminance', [0, 'minsum', 'pairs', 'brute']]] as [string, (number | string)[]][]) {
+    for (const [order, filters] of [['count', [0, 'minsum']], ['luminance', [0, 'minsum', 'pairs']]] as [string, (number | string)[]][]) {
       const p = paletteForm(rgba, colours, order);
       forms.push({ colourType: 3, bpp: 1, samples: p.indices, plte: p.plte, trns: p.trns, filters });
     }
@@ -249,7 +249,7 @@ function formsOf(rgba: Uint8Array): Form[] {
     if (key !== null) trns = Uint8Array.of(0, key >>> 16, 0, (key >>> 8) & 0xff, 0, key & 0xff);
   }
   const bpp = ({ 0: 1, 2: 3, 4: 2, 6: 4 } as Record<number, number>)[ct];
-  forms.push({ colourType: ct, bpp, samples: samplesOf(rgba, ct), plte: null, trns, filters: [0, 4, 'minsum', 'pairs', 'brute'] });
+  forms.push({ colourType: ct, bpp, samples: samplesOf(rgba, ct), plte: null, trns, filters: [0, 'minsum', 'pairs', 'brute'] });
   return forms;
 }
 
@@ -530,7 +530,7 @@ function lz77Parse(data: Uint8Array, useWorth = false): Parse {
     let cur = head[h];
     let bestLen = 2, bestDist = 0, chain = 0;
     const limit = p > 32768 ? p - 32768 : -1;
-    while (cur > limit && cur !== -1 && chain < 256) {
+    while (cur > limit && cur !== -1 && chain < 128) {
       chain++;
       // quick check of first/last bytes
       if (data[cur + bestLen] === data[p + bestLen]) {
@@ -801,19 +801,16 @@ function encodeImage(rgba: Uint8Array, width: number, height: number): Uint8Arra
     const total = idat.length + chunkBytes(form) + 12 + 13 + 12; // IDAT chunk + IHDR + IEND
     if (total < bestSize) { bestSize = total; bestPng = pngOfForm(width, height, form, idat); }
   };
-  // Custom optimal-parse deflate: accept-all parse on the best candidate,
-  // cost-gated parse on the best two (the gated parse wins on
-  // pairs/brute-force filterings, the plain one on unfiltered data);
-  // keep the smallest of everything.
+  // Custom optimal-parse deflate: accept-all parse and cost-gated parse
+  // on the best candidate (the gated parse wins on pairs/brute-force
+  // filterings, the plain one on unfiltered data); keep the smallest.
   consider(cands[0].form, deflateCustom(cands[0].data));
-  for (const c of cands.slice(0, 2)) consider(c.form, deflateCustom(c.data, true));
-  // zlib level 9 (default + filtered strategies) on the top two, and the
-  // already-screened level 6 streams.
-  for (const c of cands.slice(0, 2)) {
-    consider(c.form, new Uint8Array(deflateSync(c.data, { level: 9, memLevel: 9 })));
-    consider(c.form, new Uint8Array(deflateSync(c.data, { level: 9, memLevel: 9, strategy: constants.Z_FILTERED })));
-    consider(c.form, c.z6);
-  }
+  consider(cands[0].form, deflateCustom(cands[0].data, true));
+  // zlib level 9 (default + filtered strategies) on the best candidate,
+  // and the already-screened level 6 streams for the top two.
+  consider(cands[0].form, new Uint8Array(deflateSync(cands[0].data, { level: 9, memLevel: 9 })));
+  consider(cands[0].form, new Uint8Array(deflateSync(cands[0].data, { level: 9, memLevel: 9, strategy: constants.Z_FILTERED })));
+  for (const c of cands.slice(0, 2)) consider(c.form, c.z6);
   // Fallback: the screened zlib-6 stream of the best candidate.
   if (bestPng === null) consider(best.form, new Uint8Array(deflateSync(best.data, SCREEN)));
   const png = bestPng as Uint8Array;
